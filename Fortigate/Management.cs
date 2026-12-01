@@ -62,8 +62,9 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                         logger.LogDebug($"BEGIN add operation for {config.CertificateStoreDetails.ClientMachine}, alias {config.JobCertificate.Alias}.");
                         byte[] pfxBytes = Convert.FromBase64String(config.JobCertificate.Contents);
                         (byte[] certPem, byte[] privateKey) = GetPemFromPFX(pfxBytes, config.JobCertificate.PrivateKeyPassword.ToCharArray());
+                        string scope = config.JobProperties.ContainsKey("Scope") && config.JobProperties["Scope"] != null ? config.JobProperties["Scope"].ToString() : string.Empty;
 
-                        store.Insert(config.JobCertificate.Alias, Convert.ToBase64String(certPem), Convert.ToBase64String(privateKey), config.Overwrite);
+                        store.Insert(config.JobCertificate.Alias, Convert.ToBase64String(certPem), Convert.ToBase64String(privateKey), config.Overwrite, scope);
                         break;
                     case CertStoreOperationType.Remove:
                         //delete will fail if certificate is in use

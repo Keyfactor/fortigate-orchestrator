@@ -37,8 +37,13 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
     {
         private ILogger logger { get; set; }
         private string FortigateHost { get; set; }
-        private string VDOM {  get; set; }
+        private string VDOM { get; set; }
 
+        private enum CertificateScope
+        {
+            vdom,
+            global
+        }
 
         private static readonly string available_certificates = "/api/v2/monitor/system/available-certificates";
 
@@ -194,13 +199,14 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             }
         }
 
-        public void Insert(string alias, string cert, string privateKey, bool overwrite, string password = null)
+        public void Insert(string alias, string cert, string privateKey, bool overwrite, string scope, string password = null)
         {
             logger.MethodEntry(LogLevel.Debug);
 
             try
             {
                 Certificate[] byAlias = List(alias);
+                CertificateScope certificateScope = ConvertToScope(scope);
 
                 if (overwrite)
                 {
@@ -228,7 +234,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
 
                             //create newAlias entry
                             logger.LogDebug("Inserting alias:" + newAlias);
-                            Insert(newAlias, cert, privateKey, password);
+                            Insert(newAlias, cert, privateKey, certificateScope, password);
 
                             if (existingUsage != null && existingUsage.currently_using != null && existingUsage.currently_using.Length > 0)
                             {
@@ -253,13 +259,13 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                             Delete(alias);
 
                             logger.LogDebug("Inserting alias:" + alias);
-                            Insert(alias, cert, privateKey, password);
+                            Insert(alias, cert, privateKey, certificateScope, password);
                         }
                     }
                     else
                     {
                         logger.LogDebug("Inserting alias:" + alias);
-                        Insert(alias, cert, privateKey, password);
+                        Insert(alias, cert, privateKey, certificateScope, password);
                     }
                 }
                 else
@@ -269,7 +275,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
 
                     //no overwrite so we just try to insert
                     logger.LogDebug("Inserting alias: " + alias);
-                    Insert(alias, cert, privateKey, password);
+                    Insert(alias, cert, privateKey, certificateScope, password);
                 }
             }
             catch (Exception ex)
@@ -283,7 +289,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             }
         }
 
-        private void Insert(string alias, string cert, string privateKey, string password = null)
+        private void Insert(string alias, string cert, string privateKey, CertificateScope certificateScope, string password = null)
         {
             logger.MethodEntry(LogLevel.Debug);
 
@@ -292,7 +298,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                 certname = alias,
                 key_file_content = privateKey,
                 file_content = cert,
-                scope = "vdom",
+                scope = certificateScope.ToString(),
                 vdom = VDOM,
                 type = "regular"
             };
@@ -519,7 +525,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             {
                 return client.GetStringAsync(GetUrl(endpoint, additionalParams)).GetAwaiter().GetResult();
             }
-            catch(HttpRequestException ex)
+            catch (HttpRequestException ex)
             {
                 logger.LogError(FortigateException.FlattenExceptionMessages(ex, $"Error performing get resource: "));
                 throw;
@@ -544,6 +550,16 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             string rtnAlias = alias + suffix;
 
             return rtnAlias;
+        }
+
+        private CertificateScope ConvertToScope(string scope)
+        {
+            CertificateScope result = CertificateScope.vdom;
+
+            if (!Enum.TryParse(scope.ToLower(), true, out result))
+                return CertificateScope.vdom;
+
+            return result;
         }
     }
 }

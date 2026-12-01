@@ -62,13 +62,17 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                         }
                         else
                         {
+                            Dictionary<string, Object> scopeParam = new Dictionary<string, Object>();
+                            scopeParam.Add("Scope", cert.range);
+
                             var item = new CurrentInventoryItem()
                             {
                                 Alias = cert.name,
                                 Certificates = new string[] { certFile },
                                 ItemStatus = OrchestratorInventoryItemStatus.Unknown,
                                 PrivateKeyEntry = true,
-                                UseChainLevel = false
+                                UseChainLevel = false,
+                                Parameters = scopeParam
                             };
 
                             inventoryItems.Add(item);
