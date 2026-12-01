@@ -157,6 +157,21 @@ the Keyfactor Command Portal
 
    ![Fortigate Custom Fields Tab](docsource/images/Fortigate-custom-fields-store-type-dialog.svg)
 
+   ##### Entry Parameters Tab
+
+   | Name | Display Name | Description | Type | Default Value | Entry has a private key | Adding an entry | Removing an entry | Reenrolling an entry |
+   | ---- | ------------ | ---- | ------------- | ----------------------- | ---------------- | ----------------- | ------------------- | ----------- |
+   | Scope | Scope | When adding or replacing a certificate select whether the certificate should be scoped to the vdom entered in the Store Path of the store or scoped globally. | MultipleChoice | vdom | 🔲 Unchecked | 🔲 Unchecked | 🔲 Unchecked | 🔲 Unchecked |
+
+   The Entry Parameters tab should look like this:
+
+   ![Fortigate Entry Parameters Tab](docsource/images/Fortigate-entry-parameters-store-type-dialog.svg)
+   ##### Scope
+   When adding or replacing a certificate select whether the certificate should be scoped to the vdom entered in the Store Path of the store or scoped globally.
+
+   ![Fortigate Entry Parameter - Scope](docsource/images/Fortigate-entry-parameters-store-type-dialog-Scope.svg)
+
+
    </details>
 
 ## Installation
