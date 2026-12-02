@@ -31,7 +31,23 @@ curl -s -X POST "https://${KEYFACTOR_HOSTNAME}/${KEYFACTOR_API_PATH}/Certificate
     "Remove": true
   },
   "Properties": [],
-  "EntryParameters": [],
+  "EntryParameters": [
+    {
+      "Name": "Scope",
+      "DisplayName": "Scope",
+      "Type": "MultipleChoice",
+      "Options": "vdom,global",
+      "DefaultValue": "vdom",
+      "RequiredWhen": {
+        "HasPrivateKey": false,
+        "OnAdd": false,
+        "OnRemove": false,
+        "OnReenrollment": false
+      },
+      "DependsOn": "",
+      "Description": "When adding or replacing a certificate select whether the certificate should be scoped to the vdom entered in the Store Path of the store or scoped globally."
+    }
+  ],
   "PasswordOptions": {
     "Style": "Default",
     "EntrySupported": false,
