@@ -161,7 +161,7 @@ the Keyfactor Command Portal
 
    | Name | Display Name | Description | Type | Default Value | Entry has a private key | Adding an entry | Removing an entry | Reenrolling an entry |
    | ---- | ------------ | ---- | ------------- | ----------------------- | ---------------- | ----------------- | ------------------- | ----------- |
-   | Scope | Scope | When adding or replacing a certificate select whether the certificate should be scoped to the vdom entered in the Store Path of the store or scoped globally. | MultipleChoice | vdom | 🔲 Unchecked | 🔲 Unchecked | 🔲 Unchecked | 🔲 Unchecked |
+   | Scope | Scope | When adding or replacing a certificate select whether the certificate should be scoped to the vdom entered in the Store Path of the store or scoped globally. | MultipleChoice | vdom | ✅ Checked | ✅ Checked | ✅ Checked | 🔲 Unchecked |
 
    The Entry Parameters tab should look like this:
 
@@ -170,6 +170,7 @@ the Keyfactor Command Portal
    When adding or replacing a certificate select whether the certificate should be scoped to the vdom entered in the Store Path of the store or scoped globally.
 
    ![Fortigate Entry Parameter - Scope](docsource/images/Fortigate-entry-parameters-store-type-dialog-Scope.svg)
+   ![Fortigate Entry Parameter - Scope](docsource/images/Fortigate-entry-parameters-store-type-dialog-Scope-validation-options.svg)
 
 
    </details>
@@ -182,9 +183,6 @@ the Keyfactor Command Portal
 
    | Universal Orchestrator Version | Latest .NET version installed on the Universal Orchestrator server | `rollForward` condition in `Orchestrator.runtimeconfig.json` | `fortigate-orchestrator` .NET version to download |
    | --------- | ----------- | ----------- | ----------- |
-   | Older than `11.0.0` | | | `net6.0` |
-   | Between `11.0.0` and `11.5.1` (inclusive) | `net6.0` | | `net6.0` |
-   | Between `11.0.0` and `11.5.1` (inclusive) | `net8.0` | `Disable` | `net6.0` |
    | Between `11.0.0` and `11.5.1` (inclusive) | `net8.0` | `LatestMajor` | `net8.0` |
    | `11.6` _and_ newer | `net8.0` | | `net8.0` |
 

@@ -39,9 +39,9 @@ curl -s -X POST "https://${KEYFACTOR_HOSTNAME}/${KEYFACTOR_API_PATH}/Certificate
       "Options": "vdom,global",
       "DefaultValue": "vdom",
       "RequiredWhen": {
-        "HasPrivateKey": false,
-        "OnAdd": false,
-        "OnRemove": false,
+        "HasPrivateKey": true,
+        "OnAdd": true,
+        "OnRemove": true,
         "OnReenrollment": false
       },
       "DependsOn": "",
