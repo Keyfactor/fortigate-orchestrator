@@ -84,12 +84,13 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             logger.MethodExit(LogLevel.Debug);
         }
 
-        public void Delete(string alias)
+        public void Delete(string alias, string scope)
         {
             logger.MethodEntry(LogLevel.Debug);
 
             Dictionary<string, string> parameters = new Dictionary<string, string>();
             parameters.Add("vdom", VDOM);
+            parameters.Add("scope", ConvertToScope(scope).ToString());
             try
             {
                 DeleteResource(delete_certificate_api + alias, parameters);
@@ -381,22 +382,6 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             return content;
         }
 
-        public void ValidateVDOMScope(string alias)
-        {
-            logger.MethodEntry(LogLevel.Debug);
-
-            try
-            {
-                Certificate[] certs = List(alias);
-                if (certs.Length > 0 && certs[0].range.ToLower() == "global")
-                    throw new Exception($"Certificate {alias} is scoped as global.  Global certificates cannot be replaced or deleted by this integration.");
-            }
-            finally
-            {
-                logger.MethodExit(LogLevel.Debug);
-            }
-        }
-
         private void ValidateVDOM()
         {
             logger.MethodEntry(LogLevel.Debug);
@@ -538,6 +523,8 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
 
         private string CreateNewAlias(string alias)
         {
+            logger.MethodEntry(LogLevel.Debug);
+
             string suffix = $"--{DateTime.Now.Ticks.ToString("X8")}";
             int suffixIdx = alias.IndexOf("--");
             string newAlias = suffixIdx == -1 ? alias : alias.Substring(0, suffixIdx);
@@ -549,17 +536,29 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             }
             string rtnAlias = alias + suffix;
 
+            logger.MethodExit(LogLevel.Debug);
             return rtnAlias;
         }
 
         private CertificateScope ConvertToScope(string scope)
         {
+            logger.MethodEntry(LogLevel.Debug);
+
             CertificateScope result = CertificateScope.vdom;
 
-            if (!Enum.TryParse(scope.ToLower(), true, out result))
-                return CertificateScope.vdom;
+            try
+            {
+                if (!Enum.TryParse(scope.ToLower(), true, out result))
+                    return CertificateScope.vdom;
+                else
+                    logger.LogWarning($"Unknown certificate scope {scope}.  Defaulting to vdom.");
 
-            return result;
+                return result;
+            }
+            finally
+            {
+                logger.MethodExit(LogLevel.Debug);
+            }
         }
     }
 }
