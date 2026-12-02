@@ -11,20 +11,19 @@
 //See the License for the specific language governing permissions and
 //limitations under the License.
 
+using Keyfactor.Logging;
+using Keyfactor.Orchestrators.Common.Enums;
+using Keyfactor.Orchestrators.Extensions;
+using Keyfactor.Orchestrators.Extensions.Interfaces;
+using Microsoft.Extensions.Logging;
+using Org.BouncyCastle.Crypto;
+using Org.BouncyCastle.OpenSsl;
+using Org.BouncyCastle.Pkcs;
 using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-
-using Org.BouncyCastle.Crypto;
-using Org.BouncyCastle.OpenSsl;
-using Org.BouncyCastle.Pkcs;
-
-using Keyfactor.Orchestrators.Extensions;
-using Keyfactor.Orchestrators.Common.Enums;
-using Keyfactor.Logging;
-using Microsoft.Extensions.Logging;
-using Keyfactor.Orchestrators.Extensions.Interfaces;
+using static System.Formats.Asn1.AsnWriter;
 
 namespace Keyfactor.Extensions.Orchestrator.Fortigate
 {
@@ -52,14 +51,13 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             try
             {
                 FortigateStore store = new FortigateStore(config.CertificateStoreDetails.ClientMachine, PAMUtilities.ResolvePAMField(_resolver, logger, "Fortigate Access Key", config.CertificateStoreDetails.StorePassword), config.CertificateStoreDetails.StorePath);
+                string scope = config.JobProperties.ContainsKey("Scope") && config.JobProperties["Scope"] != null ? config.JobProperties["Scope"].ToString() : string.Empty;
+                logger.LogDebug($"Scope: {scope}");
 
                 //Management jobs, unlike Discovery, Inventory, and Reenrollment jobs can have 3 different purposes:
                 switch (config.OperationType)
                 {
                     case CertStoreOperationType.Add:
-                        string scope = config.JobProperties.ContainsKey("Scope") && config.JobProperties["Scope"] != null ? config.JobProperties["Scope"].ToString() : string.Empty;
-                        logger.LogDebug($"Scope: {scope}");
-
                         logger.LogDebug($"BEGIN add operation for {config.CertificateStoreDetails.ClientMachine}, alias {config.JobCertificate.Alias}.");
                         byte[] pfxBytes = Convert.FromBase64String(config.JobCertificate.Contents);
                         (byte[] certPem, byte[] privateKey) = GetPemFromPFX(pfxBytes, config.JobCertificate.PrivateKeyPassword.ToCharArray());
@@ -68,7 +66,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                     case CertStoreOperationType.Remove:
                         //delete will fail if certificate is in use
                         logger.LogDebug($"BEGIN remove operation for {config.CertificateStoreDetails.ClientMachine}, alias {config.JobCertificate.Alias}.");
-                        store.Delete(config.JobCertificate.Alias);
+                        store.Delete(config.JobCertificate.Alias, scope);
                         break;
                     default:
                         //Invalid OperationType.  Return error.  Should never happen though

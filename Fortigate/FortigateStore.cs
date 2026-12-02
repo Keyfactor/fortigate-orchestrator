@@ -49,13 +49,10 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
 
         private static readonly string download_certificate = "/api/v2/monitor/system/certificate/download";
 
-        //private static readonly string certificate_api = "/api/v2/cmdb/certificate/local";
         private static readonly string import_certificate_api = "/api/v2/monitor/vpn-certificate/local/import";
 
-        private static readonly string get_certificate_api = "/api/v2/cmdb/certificate/local/";
         private static readonly string get_vdom_api = "/api/v2/cmdb/system/vdom/";
 
-        //api/v2/cmdb/vpn.certificate/local/test?vdom=root
         private static readonly string delete_certificate_api = "/api/v2/cmdb/vpn.certificate/local/";
 
         private static readonly string cert_usage_api = "/api/v2/monitor/system/object/usage";
@@ -252,12 +249,12 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                             }
 
                             logger.LogDebug("Deleting alias:" + alias);
-                            Delete(alias);
+                            Delete(alias, scope);
                         }
                         else
                         {
                             logger.LogDebug("Deleting alias:" + alias);
-                            Delete(alias);
+                            Delete(alias, scope);
 
                             logger.LogDebug("Inserting alias:" + alias);
                             Insert(alias, cert, privateKey, certificateScope, password);
