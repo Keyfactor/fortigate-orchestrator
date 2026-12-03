@@ -66,7 +66,9 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                     case CertStoreOperationType.Remove:
                         //delete will fail if certificate is in use
                         logger.LogDebug($"BEGIN remove operation for {config.CertificateStoreDetails.ClientMachine}, alias {config.JobCertificate.Alias}.");
-                        store.Delete(config.JobCertificate.Alias, scope);
+                        if (scope.ToLower() != "vdom")
+                            throw new FortigateException($"Invalid scope, {scope} for Management-Delete job.  Only vdom scoped certificate deletions are supported.  Global certificates may not be removed.");
+                        store.Delete(config.JobCertificate.Alias, scope, config.CertificateStoreDetails.StorePath);
                         break;
                     default:
                         //Invalid OperationType.  Return error.  Should never happen though

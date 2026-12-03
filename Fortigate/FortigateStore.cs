@@ -56,6 +56,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
         private static readonly string delete_certificate_api = "/api/v2/cmdb/vpn.certificate/local/";
 
         private static readonly string cert_usage_api = "/api/v2/monitor/system/object/usage";
+
         private static readonly string https_usage_api = "/api/v2/cmdb/system/global";
 
         private readonly HttpClientHandler handler = new HttpClientHandler()
@@ -76,18 +77,23 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             client.DefaultRequestHeaders.Add("Authorization", $"Bearer {accessToken}");
             VDOM = string.IsNullOrEmpty(vdom) ? "root" : vdom;
 
-            ValidateVDOM();
+            if (GetVDOMs(vdom).Count == 0)
+                throw new FortigateException($"Invalid vdom.  VDOM {vdom} not found.");
 
             logger.MethodExit(LogLevel.Debug);
         }
 
-        public void Delete(string alias, string scope)
+        public void Delete(string alias, string scope, string vdom)
         {
             logger.MethodEntry(LogLevel.Debug);
 
             Dictionary<string, string> parameters = new Dictionary<string, string>();
-            parameters.Add("vdom", VDOM);
+            CertificateScope certificateScope = ConvertToScope(scope);
+
             parameters.Add("scope", ConvertToScope(scope).ToString());
+            if (certificateScope == CertificateScope.vdom)
+                parameters.Add("vdom", vdom);
+
             try
             {
                 DeleteResource(delete_certificate_api + alias, parameters);
@@ -103,7 +109,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             }
         }
 
-        public void UpdateUsage(string alias, string path, string name, string attribute)
+        public void UpdateUsage(string alias, string path, string name, string vdom, string attribute)
         {
             logger.MethodEntry(LogLevel.Debug);
 
@@ -114,7 +120,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
 
             var endpoint = "/api/v2/cmdb/" + path + "/" + name;
 
-            var parameters = new Dictionary<String, String> { { "vdom", VDOM } };
+            var parameters = new Dictionary<String, String> { { "vdom", vdom } };
 
             try
             {
@@ -131,12 +137,12 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             }
         }
 
-        public Usage Usage(string alias, int qtype)
+        public Usage Usage(string alias, int qtype, string vdom)
         {
             logger.MethodEntry(LogLevel.Debug);
 
             var parameters = new Dictionary<String, String>();
-            parameters.Add("vdom", VDOM);
+            parameters.Add("vdom", vdom);
             parameters.Add("mkey", alias);
             parameters.Add("qtypes", $"[{qtype.ToString()}]");
 
@@ -205,11 +211,19 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             {
                 Certificate[] byAlias = List(alias);
                 CertificateScope certificateScope = ConvertToScope(scope);
+                List<VDOM> vdoms = new List<VDOM>();
+
+                if (certificateScope == CertificateScope.vdom)
+                    vdoms.Add(new VDOM() { name = VDOM });
+                else
+                    vdoms = GetVDOMs(VDOM);
 
                 if (overwrite)
                 {
                     var newAlias = CreateNewAlias(alias);
-                    Certificate[] byNewAlias = List(newAlias);
+                    logger.LogDebug($"Inserting alias:{newAlias}, VDOM:{VDOM}, scope:{scope}");
+                    Insert(newAlias, cert, privateKey, certificateScope, password);
+
                     Usage existingUsage = null;
 
                     //if there is an existing record
@@ -217,53 +231,34 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                     {
                         Certificate certItem = byAlias[0];
 
-                        //check to see if it's in use
-                        existingUsage = Usage(alias, certItem.q_type);
                         bool existingHttpsUsage = HttpsServerUsage() == alias;
 
-                        //if it's currently in use
-                        if ((existingUsage != null && existingUsage.currently_using != null && existingUsage.currently_using.Length > 0) || existingHttpsUsage)
+                        foreach (VDOM vdom in vdoms)
                         {
-                            //if newAlias exists, end with error
-                            if (byNewAlias.Length > 0)
-                            {
-                                throw new Exception($"Error inserting certificate {alias}.  New alias {newAlias} already exists, so certificate {alias} that is bound to one or more objects, cannot be replaced and rebound.  Please remove {newAlias}, and try again.");
-                            }
+                            //check to see if it's in use
+                            existingUsage = Usage(alias, certItem.q_type, vdom.name);
 
-                            //create newAlias entry
-                            logger.LogDebug("Inserting alias:" + newAlias);
-                            Insert(newAlias, cert, privateKey, certificateScope, password);
-
-                            if (existingUsage != null && existingUsage.currently_using != null && existingUsage.currently_using.Length > 0)
+                            //if it's currently in use
+                            if ((existingUsage != null && existingUsage.currently_using != null && existingUsage.currently_using.Length > 0) || existingHttpsUsage)
                             {
-                                foreach (var existingUsing in existingUsage.currently_using)
+                                if (existingUsage != null && existingUsage.currently_using != null && existingUsage.currently_using.Length > 0)
                                 {
-                                    logger.LogDebug($"Update binding for path/name/attribute {existingUsing.path}/{existingUsing.name}/{existingUsing.attribute} for new alias {newAlias}");
-                                    UpdateUsage(newAlias, existingUsing.path, existingUsing.name, existingUsing.attribute);
+                                    foreach (var existingUsing in existingUsage.currently_using)
+                                    {
+                                        logger.LogDebug($"Update binding for path/name/attribute {existingUsing.path}/{existingUsing.name}/{existingUsing.attribute} for new alias {newAlias}, VDOM {vdom.name}, scope {scope}");
+                                        UpdateUsage(newAlias, existingUsing.path, existingUsing.name, vdom.name, existingUsing.attribute);
+                                    }
+                                }
+
+                                if (existingHttpsUsage)
+                                {
+                                    UpdateHttpsServerUsage(newAlias);
                                 }
                             }
 
-                            if (existingHttpsUsage)
-                            {
-                                UpdateHttpsServerUsage(newAlias);
-                            }
-
-                            logger.LogDebug("Deleting alias:" + alias);
-                            Delete(alias, scope);
+                            logger.LogDebug($"Deleting alias: {alias}, VDOM {vdom.name}, scope {scope}");
+                            Delete(alias, scope, vdom.name);
                         }
-                        else
-                        {
-                            logger.LogDebug("Deleting alias:" + alias);
-                            Delete(alias, scope);
-
-                            logger.LogDebug("Inserting alias:" + alias);
-                            Insert(alias, cert, privateKey, certificateScope, password);
-                        }
-                    }
-                    else
-                    {
-                        logger.LogDebug("Inserting alias:" + alias);
-                        Insert(alias, cert, privateKey, certificateScope, password);
                     }
                 }
                 else
@@ -379,17 +374,29 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             return content;
         }
 
-        private void ValidateVDOM()
+        private List<VDOM> GetVDOMs(string vdom)
         {
             logger.MethodEntry(LogLevel.Debug);
+            string param = string.IsNullOrEmpty(VDOM) ? string.Empty : ("/" + VDOM);
+
+            List<VDOM> vdoms = new List<VDOM>();
 
             try
             {
-                var response = client.GetAsync(GetUrl(get_vdom_api + VDOM, null)).GetAwaiter().GetResult();
+                var response = client.GetAsync(GetUrl(get_vdom_api + param, null)).GetAwaiter().GetResult();
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                    throw new FortigateException($"VDOM {VDOM} not found.");
+                    return vdoms;
                 if (!response.IsSuccessStatusCode)
                     throw new FortigateException($"Error retrieving VDOM {VDOM}.  Status={response.StatusCode.ToString()}, Error={response.Content} {response.ReasonPhrase}");
+                
+                VDOMResult result = JsonConvert.DeserializeObject<VDOMResult>(response.Content.ReadAsStringAsync().Result);
+
+                if (result.matched_count > 0)
+                {
+                    vdoms = result.vdoms.ToList();
+                }
+
+                return vdoms;
             }
             finally
             {
