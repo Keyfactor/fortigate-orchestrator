@@ -393,7 +393,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
 
                 if (result.matched_count > 0)
                 {
-                    vdoms = result.vdoms.ToList();
+                    vdoms = result.results.ToList();
                 }
 
                 return vdoms;

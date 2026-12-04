@@ -19,7 +19,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate.Api
     {
         public int matched_count { get; set; }
 
-        public VDOM[] vdoms { get; set; }
+        public VDOM[] results { get; set; }
     }
 
     public class VDOM
