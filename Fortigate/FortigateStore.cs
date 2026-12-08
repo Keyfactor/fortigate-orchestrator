@@ -88,7 +88,20 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             logger.MethodEntry(LogLevel.Debug);
 
             Dictionary<string, string> parameters = new Dictionary<string, string>();
+
+            bool multiVDOMEnv = GetVDOMs(string.Empty).Count > 1;
+
             CertificateScope certificateScope = ConvertToScope(scope);
+            Certificate[] certificates = List(alias);
+            if (certificates.Length == 0)
+            {
+                throw new FortigateException($"Certificate {alias} not found.");
+            }
+
+            if (ConvertToScope(certificates[0].range.ToLower()) == CertificateScope.global && multiVDOMEnv)
+            {
+                throw new FortigateException($"Alias {alias} is a globally scoped certificate.  Removal of globally scoped certificates is not supported in environments with multiple VDOMs");
+            }
 
             parameters.Add("scope", ConvertToScope(scope).ToString());
             if (certificateScope == CertificateScope.vdom)
@@ -109,22 +122,18 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             }
         }
 
-        public void UpdateUsage(string alias, string path, string name, string vdom, string attribute)
+        public void UpdateUsage(string alias, string path, string name, string mkey, string vdom)
         {
             logger.MethodEntry(LogLevel.Debug);
+            UsageRequest request = new UsageRequest() { ClientCert = alias };
 
-            var attributeValue = new Dictionary<String, String>();
-            attributeValue.Add("q_origin_key", alias);
-            var main = new Dictionary<String, Object>();
-            main.Add(attribute, attributeValue);
-
-            var endpoint = "/api/v2/cmdb/" + path + "/" + name;
+            var endpoint = "/api/v2/cmdb/" + path + "/" + name + "/" + mkey;
 
             var parameters = new Dictionary<String, String> { { "vdom", vdom } };
 
             try
             {
-                PutAsJson(endpoint, main, parameters);
+                PutAsJson(endpoint, request, parameters);
             }
             catch (Exception ex)
             {
@@ -216,7 +225,10 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                 if (certificateScope == CertificateScope.vdom)
                     vdoms.Add(new VDOM() { name = VDOM });
                 else
-                    vdoms = GetVDOMs(VDOM);
+                    vdoms = GetVDOMs(string.Empty);
+
+                if (vdoms.Count > 1 && certificateScope == CertificateScope.global)
+                    throw new FortigateException($"Adding global certificates in environments with multiple VDOMs is not supported.  Only vdom scoped certificates can be added in environments with multiple vdoms.");
 
                 if (overwrite)
                 {
@@ -245,8 +257,8 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                                 {
                                     foreach (var existingUsing in existingUsage.currently_using)
                                     {
-                                        logger.LogDebug($"Update binding for path/name/attribute {existingUsing.path}/{existingUsing.name}/{existingUsing.attribute} for new alias {newAlias}, VDOM {vdom.name}, scope {scope}");
-                                        UpdateUsage(newAlias, existingUsing.path, existingUsing.name, vdom.name, existingUsing.attribute);
+                                        logger.LogDebug($"Update binding for path/name/attribute {existingUsing.path}/{existingUsing.mkey}/{existingUsing.attribute} for new alias {newAlias}, VDOM {vdom.name}, scope {scope}");
+                                        UpdateUsage(newAlias, existingUsing.path, existingUsing.name, existingUsing.mkey, vdom.name);
                                     }
                                 }
 
@@ -377,7 +389,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
         private List<VDOM> GetVDOMs(string vdom)
         {
             logger.MethodEntry(LogLevel.Debug);
-            string param = string.IsNullOrEmpty(VDOM) ? string.Empty : ("/" + VDOM);
+            string param = string.IsNullOrEmpty(vdom) ? string.Empty : ("/" + vdom);
 
             List<VDOM> vdoms = new List<VDOM>();
 
@@ -387,7 +399,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
                 if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
                     return vdoms;
                 if (!response.IsSuccessStatusCode)
-                    throw new FortigateException($"Error retrieving VDOM {VDOM}.  Status={response.StatusCode.ToString()}, Error={response.Content} {response.ReasonPhrase}");
+                    throw new FortigateException($"Error retrieving VDOMs.  Status={response.StatusCode.ToString()}, Error={response.Content} {response.ReasonPhrase}");
                 
                 VDOMResult result = JsonConvert.DeserializeObject<VDOMResult>(response.Content.ReadAsStringAsync().Result);
 

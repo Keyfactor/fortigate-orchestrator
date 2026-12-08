@@ -1,3 +1,6 @@
+v2.0.0
+- Add ability to management globally scoped certificates in single VDOM environments 
+
 v1.4.2
 - Bug Fix: Fixed issue where inability to retreive a certificate was ending the entire job instead of producing a log entry but continuing on and ending with a warning status.
 
