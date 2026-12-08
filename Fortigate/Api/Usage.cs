@@ -11,6 +11,8 @@
 //See the License for the specific language governing permissions and
 //limitations under the License.
 
+using Newtonsoft.Json;
+using System.Runtime.ConstrainedExecution;
 using System.Text.Json.Serialization;
 
 namespace Keyfactor.Extensions.Orchestrator.Fortigate.Api
@@ -33,6 +35,7 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate.Api
         public class CurrentlyUsing
         {
             public string attribute { get; set; }
+            public string mkey { get; set; }
             public string name { get; set; }
             public string path { get; set; }
             public string range { get; set; }
@@ -41,7 +44,14 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate.Api
             [JsonPropertyName("static")]
             public string table_type { get; set; }
             public string vdom { get; set; }
-        }
+        }   
         //[attribute, mkey, name, path, range, reference_count,static,table_type,vdom]
+
+    }
+
+    public class UsageRequest
+    {
+        [JsonProperty("certificate")]
+        public string ClientCert { get; set; }
     }
 }
