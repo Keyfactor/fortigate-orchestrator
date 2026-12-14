@@ -565,9 +565,10 @@ namespace Keyfactor.Extensions.Orchestrator.Fortigate
             try
             {
                 if (!Enum.TryParse(scope.ToLower(), true, out result))
-                    return CertificateScope.vdom;
-                else
+                {
                     logger.LogWarning($"Unknown certificate scope {scope}.  Defaulting to vdom.");
+                    return CertificateScope.vdom;
+                }
 
                 return result;
             }
