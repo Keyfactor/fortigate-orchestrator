@@ -63,7 +63,14 @@ The tigate Universal Orchestrator extension is community open source and there i
 
 Before installing the tigate Universal Orchestrator extension, we recommend that you install [kfutil](https://github.com/Keyfactor/kfutil). Kfutil is a command-line tool that simplifies the process of creating store types, installing extensions, and instantiating certificate stores in Keyfactor Command.
 
-The Fortigate Orchestrator Extension requires an API token be created in the Fortigate environment being managed.  Please review the following [instructions](https://docs.fortinet.com/document/forticonverter/7.0.1/online-help/866905/connect-fortigate-device-via-api-token) for creating an API token to be used in this integration.
+The Fortigate Orchestrator Extension requires an API token be created in the Fortigate environment being managed.  Please review the following [instructions](https://docs.fortinet.com/document/forticonverter/7.0.1/online-help/866905/connect-fortigate-device-via-api-token) for creating an API token to be used in this integration. The API token must have permissions to execute the following endpoints:
+- /api/v2/monitor/system/available-certificates
+- /api/v2/monitor/system/certificate/download
+- /api/v2/monitor/vpn-certificate/local/import
+- /api/v2/cmdb/system/vdom
+- /api/v2/cmdb/vpn.certificate/local
+- /api/v2/monitor/system/object/usage
+- /api/v2/cmdb/system/global
 
 ## Fortigate Certificate Store Type
 
